@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打地鼠 · GameHub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+h1{font-size:20px;margin-bottom:6px}
+h1 span{color:#e17055}
+#info{display:flex;gap:26px;margin:12px 0 16px;font-size:14px;color:#9aa0d8}
+#info b{color:#e17055;font-size:18px}
+#board{display:grid;grid-template-columns:repeat(3,110px);gap:14px}
+.hole{width:110px;height:110px;background:#1e2248;border-radius:50%;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;position:relative;cursor:pointer}
+.mole{font-size:52px;position:absolute;bottom:-60px;transition:bottom .12s ease-out;user-select:none}
+.hole.hit .mole{transform:scale(.8);filter:grayscale(1)}
+.hole.active .mole{bottom:6px}
+button{padding:10px 28px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:18px}
+.hint{color:#9aa0d8;font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>🔨 <span>打地鼠</span></h1>
+<div id="info"><div>得分 <b id="score">0</b></div><div>时间 <b id="timer">30</b>s</div></div>
+<div id="board"></div>
+<button id="reset">🔄 开始游戏</button>
+<div class="hint">点击冒头的地鼠加分，游戏 30 秒</div>
+<script>
+const board=document.getElementById('board');
+let score=0,time=30,playing=false,activeHole=null,spawnTimer=null,countTimer=null;
+
+function build(){
+  board.innerHTML='';
+  for(let i=0;i<9;i++){
+    const h=document.createElement('div');
+    h.className='hole';
+    h.innerHTML='<span class="mole">🐹</span>';
+    h.addEventListener('click',()=>hit(i));
+    board.appendChild(h);
+  }
+}
+function hit(i){
+  if(!playing)return;
+  const h=board.children[i];
+  if(h.classList.contains('active')&&!h.classList.contains('hit')){
+    h.classList.add('hit');
+    score++;
+    document.getElementById('score').textContent=score;
+    setTimeout(()=>h.classList.remove('active','hit'),200);
+  }
+}
+function spawn(){
+  if(!playing)return;
+  if(activeHole!==null)board.children[activeHole].classList.remove('active');
+  activeHole=Math.floor(Math.random()*9);
+  board.children[activeHole].classList.add('active');
+  setTimeout(()=>{
+    if(playing){
+      const h=board.children[activeHole];
+      h.classList.remove('active');
+      activeHole=null;
+      spawnTimer=setTimeout(spawn,Math.random()*700+250);
+    }
+  },800);
+}
+function start(){
+  score=0;time=30;playing=true;
+  document.getElementById('score').textContent='0';
+  document.getElementById('timer').textContent='30';
+  build();
+  spawn();
+  countTimer=setInterval(()=>{
+    time--;
+    document.getElementById('timer').textContent=time;
+    if(time<=0){
+      playing=false;
+      clearInterval(spawnTimer);clearInterval(countTimer);
+      board.children[activeHole]?.classList.remove('active');
+      alert('⏰ 时间到! 得分: '+score);
+    }
+  },1000);
+}
+document.getElementById('reset').addEventListener('click',()=>{
+  clearInterval(spawnTimer);clearInterval(countTimer);
+  start();
+});
+build();
+</script>
+</body>
+</html>

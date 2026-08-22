@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>贪吃蛇 · GameHub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+h1{font-size:20px;margin-bottom:14px}
+h1 span{color:#00b894}
+#wrap{position:relative}
+canvas{background:#171a35;border:2px solid #2e3470;border-radius:12px;display:block}
+#info{display:flex;gap:30px;margin-top:14px;font-size:14px}
+#info b{color:#00b894}
+#overlay{position:absolute;inset:0;background:rgba(15,18,34,.9);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;display:none}
+#overlay.show{display:flex}
+#overlay h2{font-size:26px;color:#00b894}
+#overlay p{color:#9aa0d8}
+button{padding:10px 28px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+button:hover{transform:translateY(-2px)}
+.hint{color:#9aa0d8;font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>🐍 <span>贪吃蛇</span></h1>
+<div id="wrap">
+  <canvas id="game" width="400" height="400"></canvas>
+  <div id="overlay">
+    <h2 id="ovTitle">开始游戏</h2>
+    <p id="ovScore"></p>
+    <button id="startBtn">▶ 开始</button>
+  </div>
+</div>
+<div id="info">
+  <div>得分 <b id="score">0</b></div>
+  <div>最高 <b id="best">0</b></div>
+</div>
+<div class="hint">↑↓←→ 或 WASD 控制方向 · 空格 暂停</div>
+
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const SIZE=20,CELL=canvas.width/SIZE;
+let snake=[{x:10,y:10}],dir={x:1,y:0},nextDir={x:1,y:0};
+let food={x:15,y:10},score=0,best=+localStorage.getItem('snakeBest')||0;
+let running=false,paused=false,timer=null,speed=120;
+document.getElementById('best').textContent=best;
+
+function placeFood(){
+  do{food={x:Math.floor(Math.random()*SIZE),y:Math.floor(Math.random()*SIZE)}}
+  while(snake.some(s=>s.x===food.x&&s.y===food.y));
+}
+function draw(){
+  ctx.fillStyle='#171a35';ctx.fillRect(0,0,canvas.width,canvas.height);
+  // 网格
+  ctx.strokeStyle='rgba(108,92,231,.08)';ctx.lineWidth=1;
+  for(let i=0;i<=SIZE;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,canvas.height);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(canvas.width,i*CELL);ctx.stroke();}
+  // 食物
+  ctx.fillStyle='#fd79a8';ctx.shadowColor='#fd79a8';ctx.shadowBlur=12;
+  ctx.beginPath();ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL/2-3,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  // 蛇
+  snake.forEach((s,i)=>{
+    ctx.fillStyle=i===0?'#00b894':'#55efc4';
+    ctx.shadowColor='#00b894';ctx.shadowBlur=i===0?10:0;
+    ctx.beginPath();
+    if(i===0){
+      ctx.arc(s.x*CELL+CELL/2,s.y*CELL+CELL/2,CELL/2-2,0,Math.PI*2);
+    }else{
+      ctx.roundRect(s.x*CELL+2,s.y*CELL+2,CELL-4,CELL-4,4);
+    }
+    ctx.fill();
+  });
+  ctx.shadowBlur=0;
+}
+function tick(){
+  dir=nextDir;
+  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  // 撞墙
+  if(head.x<0||head.x>=SIZE||head.y<0||head.y>=SIZE)return gameOver('撞墙了!');
+  // 撞自己
+  if(snake.some(s=>s.x===head.x&&s.y===head.y))return gameOver('咬到自己了!');
+  snake.unshift(head);
+  if(head.x===food.x&&head.y===food.y){
+    score+=10;document.getElementById('score').textContent=score;
+    if(score>best){best=score;localStorage.setItem('snakeBest',best);document.getElementById('best').textContent=best;}
+    placeFood();
+    // 加速
+    clearInterval(timer);speed=Math.max(60,speed-2);timer=setInterval(tick,speed);
+  }else{
+    snake.pop();
+  }
+  draw();
+}
+function gameOver(msg){
+  clearInterval(timer);running=false;
+  document.getElementById('ovTitle').textContent='游戏结束';
+  document.getElementById('ovTitle').style.color='#ff7675';
+  document.getElementById('ovScore').textContent=`${msg} 得分: ${score}`;
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('startBtn').textContent='🔄 再来一局';
+}
+function start(){
+  snake=[{x:10,y:10}];dir={x:1,y:0};nextDir={x:1,y:0};score=0;speed=120;
+  document.getElementById('score').textContent='0';
+  document.getElementById('ovTitle').textContent='开始游戏';
+  document.getElementById('ovTitle').style.color='#00b894';
+  placeFood();draw();
+  document.getElementById('overlay').classList.remove('show');
+  clearInterval(timer);timer=setInterval(tick,speed);running=true;
+}
+document.addEventListener('keydown',e=>{
+  if(!running)return;
+  const k=e.key.toLowerCase();
+  if(k===' '){e.preventDefault();if(paused){paused=false;timer=setInterval(tick,speed);}else{paused=true;clearInterval(timer);}return;}
+  const m={arrowup:{x:0,y:-1},w:{x:0,y:-1},arrowdown:{x:0,y:1},s:{x:0,y:1},arrowleft:{x:-1,y:0},a:{x:-1,y:0},arrowright:{x:1,y:0},d:{x:1,y:0}};
+  const nd=m[k];if(!nd)return;
+  if(nd.x===-dir.x&&nd.y===-dir.y)return;
+  nextDir=nd;
+});
+document.getElementById('startBtn').addEventListener('click',start);
+draw();
+</script>
+</body>
+</html>

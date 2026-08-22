@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GameHub · 游戏中心</title>
+<meta name="description" content="GameHub 游戏中心 — 在线小游戏合集，无需下载即点即玩">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+  :root {
+    --bg: #0f1222;
+    --bg-2: #171a35;
+    --card: #1e2248;
+    --card-hover: #262b5a;
+    --border: #2e3470;
+    --text: #eef0ff;
+    --text-2: #9aa0d8;
+    --accent: #6c5ce7;
+    --accent-2: #a29bfe;
+    --pink: #fd79a8;
+    --green: #00cec9;
+    --yellow: #fdcb6e;
+    --red: #ff7675;
+    --radius: 16px;
+    --shadow: 0 8px 30px rgba(0,0,0,0.35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* 背景装饰 */
+  .bg-decor {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 0%, rgba(108,92,231,0.18), transparent),
+      radial-gradient(ellipse 50% 35% at 85% 10%, rgba(0,206,201,0.12), transparent),
+      radial-gradient(ellipse 40% 30% at 50% 100%, rgba(253,121,168,0.08), transparent);
+  }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.35;
+    background-image:
+      linear-gradient(rgba(108,92,231,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,92,231,0.07) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%);
+  }
+
+  /* 顶部导航 */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    background: rgba(15,18,34,0.75);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    max-width: 1200px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 800; letter-spacing: 0.5px;
+  }
+  .logo .icon {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; box-shadow: 0 4px 14px rgba(108,92,231,0.45);
+  }
+  .logo .tag {
+    font-size: 11px; font-weight: 600; color: var(--text-2);
+    background: var(--card); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 20px; letter-spacing: 1px;
+  }
+  .nav-search {
+    flex: 1; max-width: 380px; margin-left: auto; position: relative;
+  }
+  .nav-search input {
+    width: 100%; padding: 10px 38px 10px 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .nav-search input:focus { border-color: var(--accent-2); }
+  .nav-search input::placeholder { color: var(--text-2); }
+  .nav-search .search-icon {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--text-2); font-size: 15px; pointer-events: none;
+  }
+
+  /* Hero */
+  .hero {
+    max-width: 1200px; margin: 0 auto; padding: 52px 24px 28px;
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(30px, 5vw, 46px); font-weight: 900;
+    background: linear-gradient(120deg, #fff, var(--accent-2), var(--pink));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .hero p {
+    color: var(--text-2); font-size: 16px; max-width: 560px; margin: 0 auto 8px;
+  }
+  .hero-stats {
+    display: flex; justify-content: center; gap: 28px; margin-top: 22px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    text-align: center; padding: 10px 22px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; min-width: 100px;
+  }
+  .stat b { display: block; font-size: 22px; color: var(--accent-2); }
+  .stat span { font-size: 12px; color: var(--text-2); }
+
+  /* 分类标签 */
+  .cats {
+    max-width: 1200px; margin: 8px auto 0; padding: 0 24px 16px;
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+  }
+  .cat-btn {
+    padding: 8px 18px; border-radius: 24px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text-2); font-size: 13.5px; font-weight: 600;
+    transition: all 0.2s; user-select: none;
+  }
+  .cat-btn:hover { border-color: var(--accent); color: var(--text); transform: translateY(-1px); }
+  .cat-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; border-color: transparent; box-shadow: 0 4px 16px rgba(108,92,231,0.4);
+  }
+  .cat-btn .cnt { opacity: 0.7; font-size: 12px; margin-left: 4px; }
+
+  /* 游戏网格 */
+  .grid-wrap { max-width: 1200px; margin: 0 auto; padding: 8px 24px 60px; }
+  .grid {
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+  .game-card {
+    position: relative; border-radius: var(--radius); overflow: hidden;
+    background: var(--card); border: 1px solid var(--border);
+    cursor: pointer; transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+    animation: fadeUp 0.45s ease backwards;
+  }
+  .game-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--accent);
+    box-shadow: var(--shadow), 0 0 0 1px rgba(108,92,231,0.3);
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .game-thumb {
+    height: 140px; display: flex; align-items: center; justify-content: center;
+    font-size: 52px; position: relative; overflow: hidden;
+  }
+  .game-thumb::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(30,34,72,1));
+  }
+  .game-thumb .play-hint {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .game-card:hover .play-hint { opacity: 1; }
+  .play-hint .btn {
+    padding: 8px 20px; border-radius: 24px; font-size: 14px; font-weight: 700;
+    background: rgba(108,92,231,0.92); color: #fff;
+    box-shadow: 0 6px 20px rgba(108,92,231,0.5);
+    backdrop-filter: blur(4px);
+  }
+  .game-info { padding: 14px 16px 16px; }
+  .game-info h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .game-info .desc { font-size: 12.5px; color: var(--text-2); line-height: 1.5; min-height: 36px; }
+  .game-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .tag { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .tag.hot { background: rgba(255,118,117,0.15); color: var(--red); }
+  .tag.new { background: rgba(0,206,201,0.15); color: var(--green); }
+  .tag.free { background: rgba(253,203,110,0.15); color: var(--yellow); }
+  .game-meta .plays { font-size: 12px; color: var(--text-2); }
+
+  /* 空状态 */
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--text-2); display: none;
+  }
+  .empty .emoji { font-size: 48px; margin-bottom: 12px; }
+
+  /* 游戏弹窗 */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(5,8,20,0.85); backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    width: min(860px, 100%); max-height: 92vh; overflow: hidden;
+    background: var(--bg-2); border-radius: 20px; border: 1px solid var(--border);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    animation: modalIn 0.3s ease;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.94) translateY(20px); } to { opacity: 1; transform: none; } }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 22px; border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 { font-size: 18px; }
+  .modal-head .close-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: none;
+    background: var(--card); color: var(--text); font-size: 16px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .modal-head .close-btn:hover { background: var(--red); }
+  .modal-body {
+    height: 600px; display: flex; align-items: center; justify-content: center;
+    background: #0a0d1e; position: relative;
+  }
+  .modal-body iframe {
+    width: 100%; height: 100%; border: none;
+  }
+  .modal-body .placeholder {
+    text-align: center; color: var(--text-2); font-size: 15px; line-height: 2;
+  }
+  .modal-body .placeholder .big { font-size: 56px; display: block; margin-bottom: 10px; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border); padding: 24px;
+    text-align: center; color: var(--text-2); font-size: 13px;
+    background: rgba(15,18,34,0.6);
+  }
+  footer a { color: var(--accent-2); text-decoration: none; }
+
+  /* 响应式 */
+  @media (max-width: 640px) {
+    .nav { padding: 12px 16px; flex-wrap: wrap; }
+    .nav-search { order: 3; max-width: 100%; flex-basis: 100%; margin: 4px 0 0; }
+    .hero { padding: 36px 16px 20px; }
+    .grid-wrap { padding: 8px 16px 40px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .game-thumb { height: 100px; font-size: 38px; }
+    .modal-body { height: 70vh; }
+    .game-info .desc { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-decor"></div>
+<div class="bg-grid"></div>
+
+<header>
+  <div class="nav">
+    <div class="logo">
+      <div class="icon">🎮</div>
+      GameHub
+      <span class="tag">vios.top</span>
+    </div>
+    <div class="nav-search">
+      <input type="text" id="searchInput" placeholder="搜索游戏..." autocomplete="off">
+      <span class="search-icon">🔍</span>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>在线游戏中心</h1>
+  <p>精选小游戏合集 · 无需下载 · 即点即玩 · 支持手机电脑</p>
+  <div class="hero-stats">
+    <div class="stat"><b id="statGames">0</b><span>游戏</span></div>
+    <div class="stat"><b id="statCats">0</b><span>分类</span></div>
+    <div class="stat"><b>∞</b><span>免费畅玩</span></div>
+  </div>
+</section>
+
+<div class="cats" id="catBar"></div>
+
+<div class="grid-wrap">
+  <div class="grid" id="gameGrid"></div>
+  <div class="empty" id="emptyState">
+    <div class="emoji">🎮</div>
+    <div>没有找到相关游戏，换个关键词试试吧</div>
+  </div>
+</div>
+
+<!-- 游戏弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">游戏</h2>
+      <button class="close-btn" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <div class="placeholder">
+        <span class="big">🎮</span>
+        <span>游戏加载中...</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>GameHub · game.vios.top &nbsp;|&nbsp; <a href="https://vios.top">vios.top</a> &nbsp;|&nbsp; 所有游戏免费在线游玩</p>
+</footer>
+
+<script>
+// ========== 游戏数据 ==========
+const GAMES = [
+  // --- 益智 ---
+  { id: '2048', name: '2048', cat: '益智', emoji: '🔢', color: '#f6c453', desc: '滑动合并数字，挑战 2048！', hot: true, plays: '128K', url: 'static/games/2048.html' },
+  { id: 'minesweeper', name: '扫雷', cat: '益智', emoji: '💣', color: '#a29bfe', desc: '经典扫雷，考验你的推理能力', plays: '89K', url: 'static/games/minesweeper.html' },
+  { id: 'memory', name: '记忆翻牌', cat: '益智', emoji: '🧠', color: '#fd79a8', desc: '翻开卡片，匹配所有图案', plays: '45K', url: 'static/games/memory.html' },
+  { id: 'sudoku', name: '数独', cat: '益智', emoji: '🔢', color: '#00cec9', desc: '九宫格数独，锻炼逻辑思维', plays: '32K', url: 'static/games/sudoku.html' },
+  { id: 'tictactoe', name: '井字棋', cat: '益智', emoji: '⭕', color: '#55efc4', desc: '和 AI 对战井字棋', plays: '21K', url: 'static/games/tictactoe.html' },
+
+  // --- 动作 ---
+  { id: 'snake', name: '贪吃蛇', cat: '动作', emoji: '🐍', color: '#00b894', desc: '经典贪吃蛇，吃出最长记录', hot: true, plays: '256K', url: 'static/games/snake.html' },
+  { id: 'tetris', name: '俄罗斯方块', cat: '动作', emoji: '🧩', color: '#6c5ce7', desc: '消除方块，挑战极限速度', hot: true, plays: '198K', url: 'static/games/tetris.html' },
+  { id: 'doodle', name: '涂鸦跳跃', cat: '动作', emoji: '🦘', color: '#fdcb6e', desc: '跳跃再跳跃，冲向天空', plays: '76K', url: 'static/games/doodle.html' },
+  { id: 'breakout', name: '打砖块', cat: '动作', emoji: '🧱', color: '#fab1a0', desc: '反弹小球，击碎所有砖块', plays: '54K', url: 'static/games/breakout.html' },
+  { id: 'flappy', name: '像素小鸟', cat: '动作', emoji: '🐤', color: '#74b9ff', desc: '点击飞越管道，经典像素风', plays: '134K', url: 'static/games/flappy.html' },
+
+  // --- 射击 ---
+  { id: 'space', name: '太空射击', cat: '射击', emoji: '🚀', color: '#0984e3', desc: '驾驶飞船，击退外星入侵', plays: '67K', url: 'static/games/space.html' },
+  { id: 'zombie', name: '僵尸射手', cat: '射击', emoji: '🧟', color: '#d63031', desc: '瞄准射击，守住你的阵地', plays: '43K', url: 'static/games/zombie.html' },
+
+  // --- 休闲 ---
+  { id: 'whack', name: '打地鼠', cat: '休闲', emoji: '🔨', color: '#e17055', desc: '看准时机，敲打冒头地鼠', plays: '88K', url: 'static/games/whack.html' },
+  { id: 'puzzle', name: '拼图', cat: '休闲', emoji: '🧩', color: '#00cec9', desc: '拖拽拼块，还原完整图片', plays: '39K', url: 'static/games/puzzle.html' },
+  { id: 'bubble', name: '泡泡龙', cat: '休闲', emoji: '🫧', color: '#a29bfe', desc: '发射泡泡，三连消除', plays: '58K', url: 'static/games/bubble.html' },
+  { id: 'cards', name: '纸牌接龙', cat: '休闲', emoji: '🃏', color: '#dfe6e9', desc: '经典纸牌接龙，耐心挑战', plays: '47K', url: 'static/games/cards.html' },
+];
+
+// ========== 状态 ==========
+let currentCat = '全部';
+let searchText = '';
+
+// ========== 渲染分类 ==========
+function renderCats() {
+  const cats = ['全部', ...new Set(GAMES.map(g => g.cat))];
+  const bar = document.getElementById('catBar');
+  bar.innerHTML = cats.map(c => {
+    const cnt = c === '全部' ? GAMES.length : GAMES.filter(g => g.cat === c).length;
+    return `<div class="cat-btn ${c === currentCat ? 'active' : ''}" data-cat="${c}">
+      ${c}<span class="cnt">${cnt}</span></div>`;
+  }).join('');
+  document.getElementById('statGames').textContent = GAMES.length;
+  document.getElementById('statCats').textContent = cats.length - 1;
+}
+
+// ========== 渲染游戏网格 ==========
+function renderGames() {
+  const filtered = GAMES.filter(g => {
+    const matchCat = currentCat === '全部' || g.cat === currentCat;
+    const matchSearch = !searchText ||
+      g.name.toLowerCase().includes(searchText) ||
+      g.cat.includes(searchText);
+    return matchCat && matchSearch;
+  });
+
+  const grid = document.getElementById('gameGrid');
+  grid.innerHTML = filtered.map((g, i) => `
+    <div class="game-card" data-id="${g.id}" style="animation-delay:${i * 0.04}s">
+      <div class="game-thumb" style="background:linear-gradient(135deg, ${g.color}33, ${g.color}11)">
+        <span style="filter:drop-shadow(0 6px 14px ${g.color}55)">${g.emoji}</span>
+        <div class="play-hint"><span class="btn">▶ 开始游戏</span></div>
+      </div>
+      <div class="game-info">
+        <h3>${g.name}</h3>
+        <div class="desc">${g.desc}</div>
+        <div class="game-meta">
+          <span class="tag ${g.hot ? 'hot' : 'free'}">${g.hot ? '🔥 热门' : '免费'}</span>
+          <span class="plays">${g.plays} 次游玩</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
+}
+
+// ========== 打开游戏 ==========
+function openGame(id) {
+  const g = GAMES.find(x => x.id === id);
+  if (!g) return;
+  document.getElementById('modalTitle').textContent = `${g.emoji} ${g.name}`;
+  const body = document.getElementById('modalBody');
+  body.innerHTML = `<iframe src="${g.url}" allowfullscreen loading="lazy"></iframe>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeGame() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.getElementById('modalBody').innerHTML = '';
+}
+
+// ========== 事件绑定 ==========
+document.getElementById('catBar').addEventListener('click', e => {
+  const btn = e.target.closest('.cat-btn');
+  if (!btn) return;
+  currentCat = btn.dataset.cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderGames();
+});
+
+document.getElementById('gameGrid').addEventListener('click', e => {
+  const card = e.target.closest('.game-card');
+  if (card) openGame(card.dataset.id);
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchText = e.target.value.trim().toLowerCase();
+  renderGames();
+});
+
+document.getElementById('modalClose').addEventListener('click', closeGame);
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeGame();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeGame();
+});
+
+// ========== 初始化 ==========
+renderCats();
+renderGames();
+</script>
+</body>
+</html>

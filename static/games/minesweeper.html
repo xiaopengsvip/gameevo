@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>扫雷 · GameHub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+h1{font-size:20px;margin-bottom:6px}
+h1 span{color:#a29bfe}
+#info{display:flex;gap:26px;margin:12px 0 14px;font-size:14px;color:#9aa0d8}
+#info b{color:#a29bfe;font-size:18px}
+#board{display:grid;gap:2px;background:#1e2248;padding:8px;border-radius:12px;border:1px solid #2e3470}
+.cell{width:34px;height:34px;background:#262b5a;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;cursor:pointer;user-select:none}
+.cell:hover{background:#2e3470}
+.cell.revealed{background:#171a35;cursor:default}
+.cell.flag{background:#3d2b00}
+button{padding:10px 28px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:16px}
+.hint{color:#9aa0d8;font-size:12px;margin-top:10px}
+.c1{color:#55efc4}.c2{color:#fdcb6e}.c3{color:#ff7675}.c4{color:#a29bfe}.c5{color:#fd79a8}.c6{color:#00cec9}.c7{color:#fff}.c8{color:#dfe6e9}
+</style>
+</head>
+<body>
+<h1>💣 <span>扫雷</span></h1>
+<div id="info"><div>地雷 <b id="mines">10</b></div><div>标记 <b id="flags">0</b></div></div>
+<div id="board"></div>
+<button id="reset">🔄 重新开始</button>
+<div class="hint">左键翻开 · 右键标记地雷</div>
+<script>
+const ROWS=9,COLS=9,MINES=10;
+const board=document.getElementById('board');
+let grid=[],revealed=[],flags=[],over=false,firstClick=true;
+
+function init(){
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  revealed=Array.from({length:ROWS},()=>Array(COLS).fill(false));
+  flags=Array.from({length:ROWS},()=>Array(COLS).fill(false));
+  over=false;firstClick=true;
+  document.getElementById('mines').textContent=MINES;
+  document.getElementById('flags').textContent='0';
+  render();
+}
+function placeMines(sr,sc){
+  let placed=0;
+  while(placed<MINES){
+    const r=Math.floor(Math.random()*ROWS),c=Math.floor(Math.random()*COLS);
+    if(grid[r][c]===-1||(Math.abs(r-sr)<=1&&Math.abs(c-sc)<=1))continue;
+    grid[r][c]=-1;placed++;
+  }
+  // 计算数字
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    if(grid[r][c]===-1)continue;
+    let n=0;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      const nr=r+dr,nc=c+dc;
+      if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&grid[nr][nc]===-1)n++;
+    }
+    grid[r][c]=n;
+  }
+}
+function render(){
+  board.style.gridTemplateColumns=`repeat(${COLS},34px)`;
+  board.innerHTML='';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const d=document.createElement('div');
+    d.className='cell';
+    if(flags[r][c]){d.textContent='🚩';d.classList.add('flag');}
+    else if(revealed[r][c]){
+      d.classList.add('revealed');
+      if(grid[r][c]===-1){d.textContent='💣';d.style.background='#d63031';}
+      else if(grid[r][c]>0){d.textContent=grid[r][c];d.classList.add('c'+grid[r][c]);}
+    }
+    d.addEventListener('click',()=>reveal(r,c));
+    d.addEventListener('contextmenu',e=>{e.preventDefault();toggleFlag(r,c);});
+    board.appendChild(d);
+  }
+}
+function reveal(r,c){
+  if(over||revealed[r][c]||flags[r][c])return;
+  if(firstClick){placeMines(r,c);firstClick=false;}
+  if(grid[r][c]===-1){
+    // 踩雷
+    for(let i=0;i<ROWS;i++)for(let j=0;j<COLS;j++)if(grid[i][j]===-1)revealed[i][j]=true;
+    over=true;render();
+    setTimeout(()=>alert('💥 踩雷了!'),200);
+    return;
+  }
+  floodReveal(r,c);
+  render();
+  // 胜利检查
+  let safe=0;
+  for(let i=0;i<ROWS;i++)for(let j=0;j<COLS;j++)if(revealed[i][j])safe++;
+  if(safe===ROWS*COLS-MINES){over=true;setTimeout(()=>alert('🎉 你赢了!'),200);}
+}
+function floodReveal(r,c){
+  if(r<0||r>=ROWS||c<0||c>=COLS||revealed[r][c]||flags[r][c])return;
+  revealed[r][c]=true;
+  if(grid[r][c]===0){
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)floodReveal(r+dr,c+dc);
+  }
+}
+function toggleFlag(r,c){
+  if(over||revealed[r][c])return;
+  flags[r][c]=!flags[r][c];
+  const n=flags.flat().filter(x=>x).length;
+  document.getElementById('flags').textContent=n;
+  render();
+}
+document.getElementById('reset').addEventListener('click',init);
+init();
+</script>
+</body>
+</html>

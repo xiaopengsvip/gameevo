@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>俄罗斯方块 · GameHub</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+h1{font-size:20px;margin-bottom:14px}
+h1 span{color:#6c5ce7}
+#wrap{display:flex;gap:16px;align-items:flex-start}
+canvas{background:#171a35;border:2px solid #2e3470;border-radius:12px}
+#side{display:flex;flex-direction:column;gap:12px}
+.info-box{background:#1e2248;border:1px solid #2e3470;border-radius:10px;padding:10px 16px;text-align:center}
+.info-box div{font-size:11px;color:#9aa0d8}
+.info-box b{font-size:20px;color:#6c5ce7}
+#next{display:block;background:#171a35;border:2px solid #2e3470;border-radius:12px;margin-top:6px}
+button{padding:10px 22px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+button:hover{transform:translateY(-2px)}
+.hint{color:#9aa0d8;font-size:12px;margin-top:12px}
+#msg{position:absolute;background:rgba(15,18,34,.95);border-radius:12px;padding:26px 44px;display:none;flex-direction:column;align-items:center;gap:14px;z-index:10}
+#msg.show{display:flex}
+#msg h2{color:#6c5ce7}
+#wrapPos{position:relative}
+</style>
+</head>
+<body>
+<h1>🧩 <span>俄罗斯方块</span></h1>
+<div id="wrapPos">
+  <div id="wrap">
+    <canvas id="board" width="240" height="480"></canvas>
+    <div id="side">
+      <div class="info-box"><div>得分</div><b id="score">0</b></div>
+      <div class="info-box"><div>等级</div><b id="level">1</b></div>
+      <div class="info-box"><div>下一个</div><canvas id="next" width="100" height="100"></canvas></div>
+      <button id="pauseBtn">⏸ 暂停</button>
+    </div>
+  </div>
+  <div id="msg"><h2>游戏结束</h2><button id="again">🔄 再来一局</button></div>
+</div>
+<div class="hint">←→ 移动 · ↑ 旋转 · ↓ 加速 · 空格 直接落下</div>
+
+<script>
+const COLS=10,ROWS=20,CELL=24;
+const board=document.getElementById('board'),ctx=board.getContext('2d');
+const nxt=document.getElementById('next'),nctx=nxt.getContext('2d');
+const SHAPES=[
+  [[1,1,1,1]],
+  [[1,1],[1,1]],
+  [[0,1,0],[1,1,1]],
+  [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]],
+  [[0,1,1],[1,1,0]],
+  [[1,1,0],[0,1,1]]
+];
+const COLORS=['#00cec9','#fdcb6e','#a29bfe','#fd79a8','#55efc4','#ff7675','#74b9ff'];
+let grid,cur,curColor,nextShape,nextColor,score,level,timer,interval,paused=false,over=false;
+
+function init(){
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  score=0;level=1;over=false;paused=false;interval=500;
+  document.getElementById('score').textContent='0';
+  document.getElementById('level').textContent='1';
+  document.getElementById('msg').classList.remove('show');
+  nextShape=Math.floor(Math.random()*SHAPES.length);
+  nextColor=Math.floor(Math.random()*COLORS.length);
+  spawn();
+  clearInterval(timer);timer=setInterval(tick,interval);
+}
+function spawn(){
+  cur=nextShape;curColor=nextColor;
+  nextShape=Math.floor(Math.random()*SHAPES.length);
+  nextColor=Math.floor(Math.random()*COLORS.length);
+  const shape=SHAPES[cur];
+  curPos={x:Math.floor((COLS-shape[0].length)/2),y:0};
+  if(collide(curPos.x,curPos.y,shape))gameOver();
+  draw();
+}
+function collide(x,y,shape){
+  for(let r=0;r<shape.length;r++)for(let c=0;c<shape[r].length;c++){
+    if(!shape[r][c])continue;
+    const nx=x+c,ny=y+r;
+    if(nx<0||nx>=COLS||ny>=ROWS)return true;
+    if(ny>=0&&grid[ny][nx])return true;
+  }
+  return false;
+}
+function lock(){
+  const shape=SHAPES[cur];
+  for(let r=0;r<shape.length;r++)for(let c=0;c<shape[r].length;c++){
+    if(shape[r][c]){const y=curPos.y+r;if(y>=0)grid[y][curPos.x+c]=curColor+1;}
+  }
+  clearLines();
+}
+function clearLines(){
+  let cleared=0;
+  for(let r=ROWS-1;r>=0;r--){
+    if(grid[r].every(v=>v)){
+      grid.splice(r,1);grid.unshift(Array(COLS).fill(0));
+      cleared++;r++;
+    }
+  }
+  if(cleared){
+    score+=[0,100,300,500,800][cleared];
+    level=1+Math.floor(score/500);
+    document.getElementById('score').textContent=score;
+    document.getElementById('level').textContent=level;
+    clearInterval(timer);interval=Math.max(80,500-level*40);timer=setInterval(tick,interval);
+  }
+}
+function tick(){
+  if(paused||over)return;
+  if(!collide(curPos.x,curPos.y+1,SHAPES[cur])){curPos.y++;draw();}
+  else{lock();spawn();}
+}
+function gameOver(){
+  over=true;clearInterval(timer);
+  document.getElementById('msg').classList.add('show');
+}
+document.addEventListener('keydown',e=>{
+  if(over)return;
+  const k=e.key.toLowerCase();
+  if(k===' '){e.preventDefault();while(!collide(curPos.x,curPos.y+1,SHAPES[cur]))curPos.y++;lock();spawn();draw();return;}
+  if(paused)return;
+  if(k==='arrowleft'||k==='a'){if(!collide(curPos.x-1,curPos.y,SHAPES[cur])){curPos.x--;draw();}}
+  if(k==='arrowright'||k==='d'){if(!collide(curPos.x+1,curPos.y,SHAPES[cur])){curPos.x++;draw();}}
+  if(k==='arrowup'||k==='w'){rotate();}
+  if(k==='arrowdown'||k==='s'){if(!collide(curPos.x,curPos.y+1,SHAPES[cur])){curPos.y++;draw();}}
+});
+function rotate(){
+  const shape=SHAPES[cur];
+  const rotated=shape[0].map((_,i)=>shape.map(row=>row[i]).reverse());
+  // 尝试墙踢
+  const kicks=[0,-1,1,-2,2];
+  for(const kx of kicks){
+    if(!collide(curPos.x+kx,curPos.y,rotated)){
+      SHAPES[cur]=rotated;curPos.x+=kx;draw();return;
+    }
+  }
+}
+document.getElementById('pauseBtn').addEventListener('click',()=>{
+  paused=!paused;
+  document.getElementById('pauseBtn').textContent=paused?'▶ 继续':'⏸ 暂停';
+});
+document.getElementById('again').addEventListener('click',init);
+function draw(){
+  ctx.clearRect(0,0,board.width,board.height);
+  // 网格
+  ctx.strokeStyle='rgba(108,92,231,.06)';ctx.lineWidth=1;
+  for(let i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,board.height);ctx.stroke();}
+  for(let j=0;j<=ROWS;j++){ctx.beginPath();ctx.moveTo(0,j*CELL);ctx.lineTo(board.width,j*CELL);ctx.stroke();}
+  // 已锁定
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    if(grid[r][c]){ctx.fillStyle=COLORS[grid[r][c]-1];ctx.fillRect(c*CELL+1,r*CELL+1,CELL-2,CELL-2);}
+  }
+  // 当前块
+  const shape=SHAPES[cur];
+  ctx.fillStyle=COLORS[curColor];
+  for(let r=0;r<shape.length;r++)for(let c=0;c<shape[r].length;c++){
+    if(shape[r][c]&&curPos.y+r>=0)ctx.fillRect((curPos.x+c)*CELL+1,(curPos.y+r)*CELL+1,CELL-2,CELL-2);
+  }
+  // 预览
+  nctx.clearRect(0,0,nxt.width,nxt.height);
+  const ns=SHAPES[nextShape];
+  const nw=ns[0].length*20,nh=ns.length*20;
+  nctx.fillStyle=COLORS[nextColor];
+  for(let r=0;r<ns.length;r++)for(let c=0;c<ns[r].length;c++){
+    if(ns[r][c])nctx.fillRect((nxt.width-nw)/2+c*20,(nxt.height-nh)/2+r*20,18,18);
+  }
+}
+init();
+</script>
+</body>
+</html>
