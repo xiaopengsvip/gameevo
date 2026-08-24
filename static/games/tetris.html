@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>俄罗斯方块 · GameHub</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -23,6 +23,14 @@ button:hover{transform:translateY(-2px)}
 #msg.show{display:flex}
 #msg h2{color:#6c5ce7}
 #wrapPos{position:relative}
+
+@media (max-width: 520px) {
+  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
+  h1 { font-size: 17px; margin: 8px 0 10px; }
+  canvas { max-width: 100%; height: auto; }
+  .hint { font-size: 11px; }
+}
+
 </style>
 </head>
 <body>
@@ -39,7 +47,7 @@ button:hover{transform:translateY(-2px)}
   </div>
   <div id="msg"><h2>游戏结束</h2><button id="again">🔄 再来一局</button></div>
 </div>
-<div class="hint">←→ 移动 · ↑ 旋转 · ↓ 加速 · 空格 直接落下</div>
+<div class="hint">←→ 移动 · ↑ 旋转 · ↓ 加速 · 空格落下 · 手机用下方按钮</div>
 
 <script>
 const COLS=10,ROWS=20,CELL=24;
@@ -171,5 +179,29 @@ function draw(){
 }
 init();
 </script>
+
+<!-- 触屏控制 -->
+<div id="tpad" style="display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:50%;transform:translateX(-50%);z-index:99;gap:10px;grid-template-columns:repeat(4,64px);place-items:center">
+  <div class="tkey" data-k="ArrowLeft">◀</div>
+  <div class="tkey" data-k="ArrowDown">▼</div>
+  <div class="tkey" data-k="ArrowUp">↻</div>
+  <div class="tkey" data-k="ArrowRight">▶</div>
+</div>
+<style>
+#tpad{display:none}
+.tkey{width:64px;height:64px;border-radius:50%;background:rgba(108,92,231,.25);border:1px solid rgba(108,92,231,.6);color:#eef0ff;font-size:20px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;backdrop-filter:blur(6px)}
+.tkey:active{background:rgba(108,92,231,.6);transform:scale(.94)}
+@media (hover:none) and (pointer:coarse){ #tpad{display:grid} }
+</style>
+<script>
+(function(){
+  var tpad=document.getElementById('tpad');if(!tpad)return;
+  tpad.addEventListener('click',function(e){
+    var k=e.target.closest('.tkey');if(!k)return;
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:k.dataset.k}));
+  });
+})();
+</script>
+
 </body>
 </html>

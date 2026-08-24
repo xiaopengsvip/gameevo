@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>贪吃蛇 · GameHub</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -20,6 +20,14 @@ canvas{background:#171a35;border:2px solid #2e3470;border-radius:12px;display:bl
 button{padding:10px 28px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
 button:hover{transform:translateY(-2px)}
 .hint{color:#9aa0d8;font-size:12px;margin-top:10px}
+
+@media (max-width: 520px) {
+  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
+  h1 { font-size: 17px; margin: 8px 0 10px; }
+  canvas { max-width: 100%; height: auto; }
+  .hint { font-size: 11px; }
+}
+
 </style>
 </head>
 <body>
@@ -36,7 +44,7 @@ button:hover{transform:translateY(-2px)}
   <div>得分 <b id="score">0</b></div>
   <div>最高 <b id="best">0</b></div>
 </div>
-<div class="hint">↑↓←→ 或 WASD 控制方向 · 空格 暂停</div>
+<div class="hint">↑↓←→ / WASD / 滑动 / 方向键 控制 · 空格暂停</div>
 
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
@@ -121,5 +129,41 @@ document.addEventListener('keydown',e=>{
 document.getElementById('startBtn').addEventListener('click',start);
 draw();
 </script>
+
+<!-- 触摸方向键 -->
+<div id="dpad" style="display:none;position:fixed;bottom:calc(env(safe-area-inset-bottom) + 16px);left:50%;transform:translateX(-50%);z-index:99;gap:8px;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,64px);place-items:center">
+  <div></div><div class="dkey" data-d="up">▲</div><div></div>
+  <div class="dkey" data-d="left">◀</div><div class="dkey" data-d="down">▼</div><div class="dkey" data-d="right">▶</div>
+  <div></div><div class="dkey" data-d="pause">⏸</div><div></div>
+</div>
+<style>
+#dpad{display:none}
+.dkey{width:64px;height:64px;border-radius:50%;background:rgba(108,92,231,.25);border:1px solid rgba(108,92,231,.6);color:#eef0ff;font-size:20px;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;backdrop-filter:blur(6px)}
+.dkey:active{background:rgba(108,92,231,.6);transform:scale(.94)}
+@media (hover:none) and (pointer:coarse){ #dpad{display:grid} }
+</style>
+<script>
+(function(){
+  var dpad=document.getElementById('dpad');
+  if(!dpad)return;
+  dpad.addEventListener('click',function(e){
+    var k=e.target.closest('.dkey');if(!k)return;
+    var d=k.dataset.d;
+    if(d==='pause'){document.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));return;}
+    var map={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:map[d]}));
+  });
+  // 滑动控制
+  var sx=0,sy=0;
+  document.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  document.addEventListener('touchend',function(e){
+    var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)<30&&Math.abs(dy)<30)return;
+    var key=Math.abs(dx)>Math.abs(dy)?(dx>0?'ArrowRight':'ArrowLeft'):(dy>0?'ArrowDown':'ArrowUp');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:key}));
+  },{passive:true});
+})();
+</script>
+
 </body>
 </html>

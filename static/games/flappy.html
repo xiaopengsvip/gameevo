@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>像素小鸟 · GameHub</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -14,6 +14,14 @@ h1 span{color:#74b9ff}
 canvas{background:#0a0d1e;border:2px solid #2e3470;border-radius:12px;display:block}
 button{padding:10px 28px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:16px}
 .hint{color:#9aa0d8;font-size:12px;margin-top:10px}
+
+@media (max-width: 520px) {
+  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
+  h1 { font-size: 17px; margin: 8px 0 10px; }
+  canvas { max-width: 100%; height: auto; }
+  .hint { font-size: 11px; }
+}
+
 </style>
 </head>
 <body>
@@ -21,7 +29,7 @@ button{padding:10px 28px;border:none;border-radius:24px;background:linear-gradie
 <div id="info"><div>得分 <b id="score">0</b></div><div>最高 <b id="best">0</b></div></div>
 <canvas id="game" width="400" height="560"></canvas>
 <button id="reset">🔄 开始游戏</button>
-<div class="hint">空格 / 点击 让小鸟飞起来</div>
+<div class="hint">点击屏幕 / 空格 让小鸟飞起来</div>
 <script>
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const W=canvas.width,H=canvas.height;

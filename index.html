@@ -2,7 +2,11 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1222">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
 <title>GameHub · 游戏中心</title>
 <meta name="description" content="GameHub 游戏中心 — 在线小游戏合集，无需下载即点即玩">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
@@ -237,17 +241,66 @@
   }
   footer a { color: var(--accent-2); text-decoration: none; }
 
-  /* 响应式 */
-  @media (max-width: 640px) {
-    .nav { padding: 12px 16px; flex-wrap: wrap; }
-    .nav-search { order: 3; max-width: 100%; flex-basis: 100%; margin: 4px 0 0; }
-    .hero { padding: 36px 16px 20px; }
-    .grid-wrap { padding: 8px 16px 40px; }
-    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-    .game-thumb { height: 100px; font-size: 38px; }
-    .modal-body { height: 70vh; }
-    .game-info .desc { min-height: 0; }
+  /* ===== 响应式（桌面 → 平板 → 手机）===== */
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    .hero { padding: 40px 20px 22px; }
   }
+
+  /* iPhone 17 Pro Max / 大屏手机（430pt 宽） */
+  @media (max-width: 480px) {
+    .nav { padding: 12px 16px; flex-wrap: wrap; gap: 12px; }
+    .logo { font-size: 17px; }
+    .logo .icon { width: 32px; height: 32px; font-size: 17px; border-radius: 9px; }
+    .nav-search { order: 3; max-width: 100%; flex-basis: 100%; margin: 2px 0 0; }
+    .nav-search input { padding: 12px 40px 12px 16px; font-size: 15px; border-radius: 13px; }
+    .hero { padding: 30px 16px 16px; }
+    .hero h1 { font-size: 28px; }
+    .hero p { font-size: 13.5px; }
+    .hero-stats { gap: 10px; margin-top: 16px; }
+    .stat { padding: 8px 16px; min-width: 84px; }
+    .stat b { font-size: 18px; }
+    .stat span { font-size: 11px; }
+    .cats { padding: 4px 16px 14px; gap: 8px; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-btn { padding: 8px 16px; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
+    .grid-wrap { padding: 4px 14px 44px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .game-card { border-radius: 14px; }
+    .game-thumb { height: 96px; font-size: 36px; }
+    .game-info { padding: 10px 12px 12px; }
+    .game-info h3 { font-size: 14px; margin-bottom: 3px; }
+    .game-info .desc { font-size: 11px; line-height: 1.4; min-height: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .game-meta { margin-top: 8px; }
+    .tag { font-size: 10px; padding: 3px 8px; }
+    .game-meta .plays { font-size: 10.5px; }
+    .modal-body { height: calc(100vh - 130px); min-height: 420px; }
+    footer { padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); font-size: 12px; }
+  }
+
+  /* 小屏手机（iPhone SE / 旧款） */
+  @media (max-width: 360px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .game-thumb { height: 84px; }
+    .hero h1 { font-size: 24px; }
+    .hero-stats { gap: 6px; }
+    .stat { padding: 6px 12px; min-width: 72px; }
+  }
+
+  /* iPhone 灵动岛安全区适配 */
+    @supports (padding: max(0px)) {
+      header { padding-top: env(safe-area-inset-top); }
+      .modal-overlay { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px); }
+    }
+    /* 加载更多按钮 */
+    .load-more-wrap { text-align: center; padding: 30px 0 10px; }
+    .load-more {
+      padding: 12px 40px; border: none; border-radius: 26px;
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      touch-action: manipulation; transition: transform 0.15s;
+    }
+    .load-more:active { transform: scale(0.95); }
 </style>
 </head>
 <body>
@@ -285,6 +338,9 @@
   <div class="empty" id="emptyState">
     <div class="emoji">🎮</div>
     <div>没有找到相关游戏，换个关键词试试吧</div>
+  </div>
+  <div class="load-more-wrap">
+    <button class="load-more" id="loadMore" style="display:none">加载更多</button>
   </div>
 </div>
 
@@ -386,7 +442,7 @@ function renderGames() {
 
 // ========== 打开游戏 ==========
 function openGame(id) {
-  const g = GAMES.find(x => x.id === id);
+  const g = ALL_GAMES.find(x => x.id === id) || GAMES.find(x => x.id === id);
   if (!g) return;
   document.getElementById('modalTitle').textContent = `${g.emoji} ${g.name}`;
   const body = document.getElementById('modalBody');
@@ -399,13 +455,97 @@ function closeGame() {
   document.getElementById('modalBody').innerHTML = '';
 }
 
+// ========== 初始化 ==========
+let ALL_GAMES = [];
+let PAGE_SIZE = 48;
+let page = 1;
+
+// 动态加载全部游戏（内置 + 批量生成的 1000 款）
+function loadAllGames() {
+  return fetch('games-data.json')
+    .then(r => r.json())
+    .then(generated => {
+      ALL_GAMES = [...GAMES, ...generated];
+      document.getElementById('statGames').textContent = ALL_GAMES.length;
+      document.getElementById('statCats').textContent = new Set(ALL_GAMES.map(g => g.cat)).size;
+      renderCats();
+      renderGames(true);
+    })
+    .catch(() => {
+      // JSON 加载失败时用内置 16 款
+      ALL_GAMES = [...GAMES];
+      renderCats();
+      renderGames(true);
+    });
+}
+
+// 重写渲染：支持分页
+function getFiltered() {
+  return ALL_GAMES.filter(g => {
+    const matchCat = currentCat === '全部' || g.cat === currentCat;
+    const matchSearch = !searchText ||
+      g.name.toLowerCase().includes(searchText) ||
+      g.cat.includes(searchText);
+    return matchCat && matchSearch;
+  });
+}
+
+function renderGames(resetPage) {
+  if (resetPage) page = 1;
+  const filtered = getFiltered();
+  const slice = filtered.slice(0, page * PAGE_SIZE);
+
+  const grid = document.getElementById('gameGrid');
+  grid.innerHTML = slice.map((g, i) => `
+    <div class="game-card" data-id="${g.id}" style="animation-delay:${Math.min(i % 24, 24) * 0.02}s">
+      <div class="game-thumb" style="background:linear-gradient(135deg, ${g.color}33, ${g.color}11)">
+        <span style="filter:drop-shadow(0 6px 14px ${g.color}55)">${g.emoji}</span>
+        <div class="play-hint"><span class="btn">▶ 开始游戏</span></div>
+      </div>
+      <div class="game-info">
+        <h3>${g.name}</h3>
+        <div class="desc">${g.desc}</div>
+        <div class="game-meta">
+          <span class="tag ${g.hot ? 'hot' : 'free'}">${g.hot ? '🔥 热门' : '免费'}</span>
+          <span class="plays">${g.plays} 次游玩</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
+  document.getElementById('loadMore').style.display = filtered.length > slice.length ? 'block' : 'none';
+  document.getElementById('loadMore').dataset.count = filtered.length;
+}
+
+// 加载更多
+document.getElementById('loadMore').addEventListener('click', () => {
+  page++;
+  renderGames(false);
+});
+
+// 无限滚动（移动端）
+let scrollTimer = null;
+window.addEventListener('scroll', () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const lm = document.getElementById('loadMore');
+    if (lm.style.display === 'none') return;
+    const rect = lm.getBoundingClientRect();
+    if (rect.top < window.innerHeight + 200) {
+      page++;
+      renderGames(false);
+    }
+  }, 150);
+}, { passive: true });
+
 // ========== 事件绑定 ==========
 document.getElementById('catBar').addEventListener('click', e => {
   const btn = e.target.closest('.cat-btn');
   if (!btn) return;
   currentCat = btn.dataset.cat;
   document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b === btn));
-  renderGames();
+  renderGames(true);
 });
 
 document.getElementById('gameGrid').addEventListener('click', e => {
@@ -415,7 +555,7 @@ document.getElementById('gameGrid').addEventListener('click', e => {
 
 document.getElementById('searchInput').addEventListener('input', e => {
   searchText = e.target.value.trim().toLowerCase();
-  renderGames();
+  renderGames(true);
 });
 
 document.getElementById('modalClose').addEventListener('click', closeGame);
@@ -426,9 +566,23 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeGame();
 });
 
+// ========== 触摸支持 ==========
+let touchStartY = 0;
+document.getElementById('modalOverlay').addEventListener('touchstart', e => {
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+document.getElementById('modalOverlay').addEventListener('touchend', e => {
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  // 在弹窗上部向下滑动关闭（类似 iOS 手势）
+  const overlay = document.getElementById('modalOverlay');
+  if (dy > 80 && e.changedTouches[0].clientY < 160 && overlay.classList.contains('open')) {
+    closeGame();
+  }
+}, { passive: true });
+
 // ========== 初始化 ==========
 renderCats();
-renderGames();
+loadAllGames();
 </script>
 </body>
 </html>

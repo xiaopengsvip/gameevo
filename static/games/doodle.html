@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>涂鸦跳跃 · GameHub</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -15,6 +15,14 @@ button{padding:12px 34px;border:none;border-radius:26px;background:linear-gradie
 button:hover{transform:translateY(-2px)}
 .back{position:absolute;top:20px;left:24px;color:#9aa0d8;text-decoration:none;font-size:14px}
 .back:hover{color:#a29bfe}
+
+@media (max-width: 520px) {
+  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
+  h1 { font-size: 17px; margin: 8px 0 10px; }
+  canvas { max-width: 100%; height: auto; }
+  .hint { font-size: 11px; }
+}
+
 </style>
 </head>
 <body>
