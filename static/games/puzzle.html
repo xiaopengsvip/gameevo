@@ -5,34 +5,63 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>拼图 · GameHub</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
-.emoji{font-size:72px;margin-bottom:20px;filter:drop-shadow(0 8px 20px #00cec955)}
-h1{font-size:28px;margin-bottom:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 14px);user-select:none;-webkit-user-select:none}
+h1{font-size:18px;margin:6px 0 10px}
 h1 span{color:#00cec9}
-p{color:#9aa0d8;font-size:15px;margin-bottom:28px;max-width:420px;line-height:1.8}
-button{padding:12px 34px;border:none;border-radius:26px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-button:hover{transform:translateY(-2px)}
-.back{position:absolute;top:20px;left:24px;color:#9aa0d8;text-decoration:none;font-size:14px}
-.back:hover{color:#a29bfe}
-
-@media (max-width: 520px) {
-  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
-  h1 { font-size: 17px; margin: 8px 0 10px; }
-  canvas { max-width: 100%; height: auto; }
-  .hint { font-size: 11px; }
-}
-
+#info{font-size:13px;color:#9aa0d8;margin-bottom:10px}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#1e2248;border:2px solid #2e3470;border-radius:12px;padding:8px;width:min(360px,90vw)}
+.tile{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,8vw,40px);cursor:pointer;transition:all .15s}
+.tile.empty{background:transparent;cursor:default}
+button{padding:10px 30px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:14px}
+.hint{color:#9aa0d8;font-size:11px;margin-top:8px}
 </style>
 </head>
 <body>
-<a class="back" href="../../index.html">← 返回游戏中心</a>
-<div class="emoji">🧩</div>
-<h1><span>拼图</span></h1>
-<p>拖拽拼块，还原完整图片。<br>该游戏正在开发中，敬请期待！</p>
-<button onclick="location.href='../../index.html'">返回游戏中心</button>
+<h1>🧩 <span>拼图</span></h1>
+<div id="info">点击方块移到空格 · 还原顺序即赢</div>
+<div id="board"></div>
+<button id="reset">🔄 打乱重来</button>
+<div class="hint">目标：按 1-8 顺序排列</div>
 <script>
-// 拼图 — 即将上线
+const EMOJIS=['🍎','🍊','🍋','🍇','🍓','🍑','🥝','🍒'];
+let tiles=[];
+function init(){
+  tiles=[1,2,3,4,5,6,7,8,0];
+  // 洗牌（保证可解）
+  do{shuffle(tiles);}while(!solvable(tiles)||solved());
+  render();
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+function solvable(a){
+  let inv=0;
+  for(let i=0;i<9;i++)for(let j=i+1;j<9;j++)if(a[i]&&a[j]&&a[i]>a[j])inv++;
+  return inv%2===0;
+}
+function solved(){return tiles.every((v,i)=>v===(i===8?0:i+1));}
+function render(){
+  const b=document.getElementById('board');
+  b.innerHTML='';
+  tiles.forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.className='tile'+(v===0?' empty':'');
+    d.style.background=v===0?'transparent':`linear-gradient(135deg,hsl(${v*40},70%,50%),hsl(${v*40+30},70%,40%))`;
+    d.textContent=v===0?'':EMOJIS[v-1];
+    d.addEventListener('click',()=>move(i));
+    b.appendChild(d);
+  });
+}
+function move(i){
+  const empty=tiles.indexOf(0);
+  const r=Math.floor(i/3),c=i%3,er=Math.floor(empty/3),ec=empty%3;
+  if(Math.abs(r-er)+Math.abs(c-ec)===1){
+    [tiles[i],tiles[empty]]=[tiles[empty],tiles[i]];
+    render();
+    if(solved())setTimeout(()=>alert('🎉 拼图完成!'),200);
+  }
+}
+document.getElementById('reset').addEventListener('click',init);
+init();
 </script>
 </body>
 </html>

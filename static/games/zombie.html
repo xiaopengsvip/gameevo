@@ -5,34 +5,97 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>僵尸射手 · GameHub</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
-.emoji{font-size:72px;margin-bottom:20px;filter:drop-shadow(0 8px 20px #d6303155)}
-h1{font-size:28px;margin-bottom:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 14px);user-select:none;-webkit-user-select:none}
+h1{font-size:18px;margin:6px 0 10px}
 h1 span{color:#d63031}
-p{color:#9aa0d8;font-size:15px;margin-bottom:28px;max-width:420px;line-height:1.8}
-button{padding:12px 34px;border:none;border-radius:26px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-button:hover{transform:translateY(-2px)}
-.back{position:absolute;top:20px;left:24px;color:#9aa0d8;text-decoration:none;font-size:14px}
-.back:hover{color:#a29bfe}
-
-@media (max-width: 520px) {
-  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
-  h1 { font-size: 17px; margin: 8px 0 10px; }
-  canvas { max-width: 100%; height: auto; }
-  .hint { font-size: 11px; }
-}
-
+#info{display:flex;gap:24px;font-size:13px;color:#9aa0d8;margin-bottom:10px}
+#info b{color:#d63031;font-size:17px}
+#game{position:relative;width:min(400px,92vw);aspect-ratio:1;background:#171a35;border:2px solid #2e3470;border-radius:14px;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+button{padding:10px 30px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}
+.hint{color:#9aa0d8;font-size:11px;margin-top:8px}
 </style>
 </head>
 <body>
-<a class="back" href="../../index.html">← 返回游戏中心</a>
-<div class="emoji">🧟</div>
-<h1><span>僵尸射手</span></h1>
-<p>瞄准射击，守住你的阵地。<br>该游戏正在开发中，敬请期待！</p>
-<button onclick="location.href='../../index.html'">返回游戏中心</button>
+<h1>🧟 <span>僵尸射手</span></h1>
+<div id="info"><div>得分 <b id="score">0</b></div><div>生命 <b id="lives">5</b></div></div>
+<div id="game"><canvas id="cv"></canvas></div>
+<button id="reset">🔄 开始</button>
+<div class="hint">点击僵尸消灭它们 · 别让僵尸靠近</div>
 <script>
-// 僵尸射手 — 即将上线
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let W,H,score=0,lives=5,running=false,zombies=[],spawnTimer=null,loop=null;
+function resize(){const r=cv.getBoundingClientRect();W=cv.width=r.width*2;H=cv.height=r.height*2;}
+window.addEventListener('resize',resize);resize();
+const ZS=['🧟','🧟‍♂️','👻','💀','🧛'];
+function spawn(){
+  if(!running)return;
+  zombies.push({x:Math.random()*W,y:-30,size:Math.floor(Math.random()*20)+28,vy:0.6+Math.random()*0.8,emoji:ZS[Math.floor(Math.random()*ZS.length)]});
+}
+function update(){
+  if(!running)return;
+  ctx.clearRect(0,0,W,H);
+  // 地面
+  ctx.fillStyle='#1e2248';ctx.fillRect(0,H-40,W,40);
+  zombies.forEach(z=>{z.y+=z.vy;});
+  zombies=zombies.filter(z=>{
+    if(z.y+40>H-40){
+      lives--;document.getElementById('lives').textContent=lives;
+      if(lives<=0){gameOver();return false;}
+      return false;
+    }
+    return true;
+  });
+  zombies.forEach(z=>{
+    ctx.font=z.size+'px sans-serif';ctx.textAlign='center';
+    ctx.fillText(z.emoji,z.x,z.y);
+  });
+  ctx.fillStyle='#9aa0d8';ctx.font='bold 16px sans-serif';
+  ctx.fillText('点击僵尸消灭!',W/2,H-12);
+  loop=requestAnimationFrame(update);
+}
+cv.addEventListener('click',e=>{
+  if(!running)return;
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  for(let i=zombies.length-1;i>=0;i--){
+    const z=zombies[i];
+    if(Math.abs(x-z.x)<z.size&&Math.abs(y-z.y)<z.size){
+      zombies.splice(i,1);
+      score+=10;document.getElementById('score').textContent=score;
+      return;
+    }
+  }
+});
+cv.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(!running)return;
+  const r=cv.getBoundingClientRect();
+  const x=(e.touches[0].clientX-r.left)*W/r.width,y=(e.touches[0].clientY-r.top)*H/r.height;
+  for(let i=zombies.length-1;i>=0;i--){
+    const z=zombies[i];
+    if(Math.abs(x-z.x)<z.size&&Math.abs(y-z.y)<z.size){
+      zombies.splice(i,1);
+      score+=10;document.getElementById('score').textContent=score;
+      return;
+    }
+  }
+},{passive:false});
+function start(){
+  score=0;lives=5;zombies=[];running=true;
+  document.getElementById('score').textContent='0';
+  document.getElementById('lives').textContent='5';
+  document.getElementById('reset').textContent='🔄 重新开始';
+  clearInterval(spawnTimer);spawnTimer=setInterval(spawn,900);
+  cancelAnimationFrame(loop);loop=requestAnimationFrame(update);
+}
+function gameOver(){
+  running=false;clearInterval(spawnTimer);cancelAnimationFrame(loop);
+  document.getElementById('reset').textContent='🔄 再来一局 (得分 '+score+')';
+}
+document.getElementById('reset').addEventListener('click',start);
+start();
 </script>
 </body>
 </html>

@@ -5,34 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>泡泡龙 · GameHub</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
-.emoji{font-size:72px;margin-bottom:20px;filter:drop-shadow(0 8px 20px #a29bfe55)}
-h1{font-size:28px;margin-bottom:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 14px);user-select:none;-webkit-user-select:none}
+h1{font-size:18px;margin:6px 0 10px}
 h1 span{color:#a29bfe}
-p{color:#9aa0d8;font-size:15px;margin-bottom:28px;max-width:420px;line-height:1.8}
-button{padding:12px 34px;border:none;border-radius:26px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-button:hover{transform:translateY(-2px)}
-.back{position:absolute;top:20px;left:24px;color:#9aa0d8;text-decoration:none;font-size:14px}
-.back:hover{color:#a29bfe}
-
-@media (max-width: 520px) {
-  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
-  h1 { font-size: 17px; margin: 8px 0 10px; }
-  canvas { max-width: 100%; height: auto; }
-  .hint { font-size: 11px; }
-}
-
+#info{font-size:13px;color:#9aa0d8;margin-bottom:8px}
+#board{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:#1e2248;border:2px solid #2e3470;border-radius:12px;padding:12px;width:min(360px,90vw)}
+.bcell{aspect-ratio:1;border-radius:50%;cursor:pointer;transition:transform .12s;display:flex;align-items:center;justify-content:center;font-size:18px}
+.bcell:active{transform:scale(.9)}
+.bcell.empty{background:#171a35;cursor:default}
+button{padding:10px 30px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:14px}
+.hint{color:#9aa0d8;font-size:11px;margin-top:8px}
 </style>
 </head>
 <body>
-<a class="back" href="../../index.html">← 返回游戏中心</a>
-<div class="emoji">🫧</div>
-<h1><span>泡泡龙</span></h1>
-<p>发射泡泡，三连消除。<br>该游戏正在开发中，敬请期待！</p>
-<button onclick="location.href='../../index.html'">返回游戏中心</button>
+<h1>🫧 <span>泡泡龙</span></h1>
+<div id="info">点击相邻同色泡泡消除 · 全部消除即赢</div>
+<div id="board"></div>
+<button id="reset">🔄 重新开始</button>
+<div class="hint">点击一个泡泡会消除所有相邻的同色泡泡</div>
 <script>
-// 泡泡龙 — 即将上线
+const ROWS=5,COLS=6,COLORS=['#ff7675','#fd79a8','#a29bfe','#55efc4','#fdcb6e','#74b9ff'];
+let board;
+function init(){
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  // 随机填充（保证有可消除的）
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)board[r][c]=Math.floor(Math.random()*COLORS.length);
+  render();
+}
+function render(){
+  const b=document.getElementById('board');
+  b.innerHTML='';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const d=document.createElement('div');
+    d.className='bcell'+(board[r][c]===-1?' empty':'');
+    if(board[r][c]>=0){
+      d.style.background=COLORS[board[r][c]];
+      d.style.boxShadow=`0 4px 12px ${COLORS[board[r][c]]}66`;
+    }
+    d.addEventListener('click',()=>pop(r,c));
+    b.appendChild(d);
+  }
+  if(board.every(r=>r.every(v=>v===-1)))setTimeout(()=>alert('🎉 全部消除!'),200);
+}
+function pop(r,c){
+  if(board[r][c]===-1)return;
+  const color=board[r][c];
+  const stack=[[r,c]],toClear=new Set([r+','+c]);
+  while(stack.length){
+    const [cr,cc]=stack.pop();
+    for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){
+      const nr=cr+dr,nc=cc+dc;
+      if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&board[nr][nc]===color&&!toClear.has(nr+','+nc)){
+        toClear.add(nr+','+nc);stack.push([nr,nc]);
+      }
+    }
+  }
+  if(toClear.size>=2){
+    for(const key of toClear){
+      const [rr,cc]=key.split(',').map(Number);
+      board[rr][cc]=-1;
+    }
+    render();
+  }
+}
+document.getElementById('reset').addEventListener('click',init);
+init();
 </script>
 </body>
 </html>

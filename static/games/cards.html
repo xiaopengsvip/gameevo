@@ -5,34 +5,104 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>纸牌接龙 · GameHub</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
-.emoji{font-size:72px;margin-bottom:20px;filter:drop-shadow(0 8px 20px #dfe6e955)}
-h1{font-size:28px;margin-bottom:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 14px);user-select:none;-webkit-user-select:none}
+h1{font-size:18px;margin:6px 0 10px}
 h1 span{color:#dfe6e9}
-p{color:#9aa0d8;font-size:15px;margin-bottom:28px;max-width:420px;line-height:1.8}
-button{padding:12px 34px;border:none;border-radius:26px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-button:hover{transform:translateY(-2px)}
-.back{position:absolute;top:20px;left:24px;color:#9aa0d8;text-decoration:none;font-size:14px}
-.back:hover{color:#a29bfe}
-
-@media (max-width: 520px) {
-  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
-  h1 { font-size: 17px; margin: 8px 0 10px; }
-  canvas { max-width: 100%; height: auto; }
-  .hint { font-size: 11px; }
-}
-
+#info{font-size:13px;color:#9aa0d8;margin-bottom:10px}
+#piles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(400px,92vw)}
+.pile{min-height:110px;background:#1e2248;border:2px dashed #2e3470;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.pile.done{background:#0d3d3a;border-color:#00cec9}
+.card{background:#fff;color:#222;border-radius:6px;padding:6px 4px;font-size:11px;font-weight:700;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.3);min-height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.card.red{color:#d63031}
+.card .big{font-size:20px}
+button{padding:10px 30px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:14px}
+.hint{color:#9aa0d8;font-size:11px;margin-top:8px;text-align:center;line-height:1.6}
 </style>
 </head>
 <body>
-<a class="back" href="../../index.html">← 返回游戏中心</a>
-<div class="emoji">🃏</div>
-<h1><span>纸牌接龙</span></h1>
-<p>经典纸牌接龙，耐心挑战。<br>该游戏正在开发中，敬请期待！</p>
-<button onclick="location.href='../../index.html'">返回游戏中心</button>
+<h1>🃏 <span>纸牌接龙</span></h1>
+<div id="info">点击发牌 · 同点数卡片放一堆</div>
+<div id="piles"></div>
+<button id="deal">🃏 发牌</button>
+<div class="hint">规则：点击一张牌，再点击另一堆中点数相同的牌<br>两张同点数卡片凑一对（跨堆也可）· 收集完 8 对即赢</div>
 <script>
-// 纸牌接龙 — 即将上线
+const SUITS=['♠','♥','♦','♣'];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let piles,remaining;
+function newDeck(){
+  const deck=[];
+  for(const s of SUITS)for(const r of RANKS)deck.push({s,r,red:s==='♥'||s==='♦'});
+  // 洗牌
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+  return deck;
+}
+function init(){
+  const deck=newDeck();
+  piles=Array.from({length:4},()=>[]);
+  // 发 32 张（每堆8张）
+  for(let i=0;i<32;i++)piles[i%4].push(deck[i]);
+  remaining=deck.slice(32);
+  render();
+}
+function render(){
+  const p=document.getElementById('piles');
+  p.innerHTML='';
+  piles.forEach((pile,i)=>{
+    const d=document.createElement('div');
+    d.className='pile'+(pile.length===2?' done':'');
+    d.dataset.pile=i;
+    // 显示顶部两张
+    const show=pile.slice(-2);
+    show.forEach(card=>{
+      const cd=document.createElement('div');
+      cd.className='card'+(card.red?' red':'');
+      cd.innerHTML=`<span class="big">${card.r}</span><span>${card.s}</span>`;
+      d.appendChild(cd);
+    });
+    if(pile.length===0)d.innerHTML='<div style="color:#9aa0d8;font-size:11px;text-align:center;margin-top:20px">空</div>';
+    p.appendChild(d);
+  });
+  document.getElementById('info').textContent=`已配对 ${piles.filter(p=>p.length===2).length}/4 堆 · 剩余牌 ${remaining.length} 张`;
+  if(piles.every(p=>p.length===2))setTimeout(()=>alert('🎉 接龙完成!'),200);
+}
+let selected=null;
+document.getElementById('piles').addEventListener('click',e=>{
+  const pileEl=e.target.closest('.pile');
+  if(!pileEl)return;
+  const pi=+pileEl.dataset.pile;
+  const pile=piles[pi];
+  if(pile.length===0)return;
+  if(!selected){
+    // 选一堆：点击顶部牌
+    selected={pile:pi,rank:pile[pile.length-1].r};
+    pileEl.style.borderColor='#fdcb6e';
+    return;
+  }
+  // 已选 → 点击另一堆配对
+  if(pi!==selected.pile&&pile[pile.length-1].r===selected.rank){
+    // 配对：两堆各移除一张
+    piles[selected.pile].pop();
+    pile.pop();
+    selected=null;
+    render();
+    return;
+  }
+  // 重新选择
+  pileEl.style.borderColor='';
+  selected={pile:pi,rank:pile[pile.length-1].r};
+  pileEl.style.borderColor='#fdcb6e';
+});
+document.getElementById('deal').addEventListener('click',()=>{
+  if(remaining.length===0){init();return;}
+  // 发一张到每堆
+  for(let i=0;i<4;i++){
+    if(remaining.length===0)break;
+    piles[i].push(remaining.shift());
+  }
+  render();
+});
+init();
 </script>
 </body>
 </html>

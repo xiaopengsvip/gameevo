@@ -5,34 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>数独 · GameHub</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center}
-.emoji{font-size:72px;margin-bottom:20px;filter:drop-shadow(0 8px 20px #00cec955)}
-h1{font-size:28px;margin-bottom:10px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0f1222;color:#eef0ff;font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 12px calc(env(safe-area-inset-bottom) + 14px);user-select:none;-webkit-user-select:none}
+h1{font-size:18px;margin:6px 0 10px}
 h1 span{color:#00cec9}
-p{color:#9aa0d8;font-size:15px;margin-bottom:28px;max-width:420px;line-height:1.8}
-button{padding:12px 34px;border:none;border-radius:26px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-button:hover{transform:translateY(-2px)}
-.back{position:absolute;top:20px;left:24px;color:#9aa0d8;text-decoration:none;font-size:14px}
-.back:hover{color:#a29bfe}
-
-@media (max-width: 520px) {
-  body { padding: calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px); justify-content: flex-start; }
-  h1 { font-size: 17px; margin: 8px 0 10px; }
-  canvas { max-width: 100%; height: auto; }
-  .hint { font-size: 11px; }
-}
-
+#info{font-size:13px;color:#9aa0d8;margin-bottom:10px}
+#board{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;background:#2e3470;border:3px solid #6c5ce7;border-radius:10px;overflow:hidden;width:min(400px,94vw)}
+.cell{aspect-ratio:1;background:#171a35;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4vw,22px);font-weight:700;cursor:pointer}
+.cell.given{color:#a29bfe}
+.cell.selected{background:#6c5ce7 !important}
+.cell.same{background:#2e3470}
+.cell.wrong{color:#ff7675 !important}
+.cell.br{border-right:2px solid #6c5ce7}
+.cell.bb{border-bottom:2px solid #6c5ce7}
+#numpad{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;width:min(400px,94vw);margin-top:12px}
+.nkey{aspect-ratio:1.2;background:#1e2248;border:1px solid #2e3470;border-radius:8px;color:#eef0ff;font-size:clamp(14px,4vw,20px);font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.nkey:active{background:#6c5ce7}
+button{padding:10px 30px;border:none;border-radius:24px;background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:12px}
+.hint{color:#9aa0d8;font-size:11px;margin-top:8px}
 </style>
 </head>
 <body>
-<a class="back" href="../../index.html">← 返回游戏中心</a>
-<div class="emoji">🔢</div>
-<h1><span>数独</span></h1>
-<p>九宫格数独，锻炼逻辑思维。<br>该游戏正在开发中，敬请期待！</p>
-<button onclick="location.href='../../index.html'">返回游戏中心</button>
+<h1>🔢 <span>数独</span></h1>
+<div id="info">点击格子 → 选数字 · 填满即赢</div>
+<div id="board"></div>
+<div id="numpad"></div>
+<button id="reset">🔄 新一局</button>
+<div class="hint">每行/列/3x3宫 数字1-9不重复</div>
 <script>
-// 数独 — 即将上线
+const BOARD=[
+ [5,3,0,0,7,0,0,0,0],[6,0,0,1,9,5,0,0,0],[0,9,8,0,0,0,0,6,0],
+ [8,0,0,0,6,0,0,0,3],[4,0,0,8,0,3,0,0,1],[7,0,0,0,2,0,0,0,6],
+ [0,6,0,0,0,0,2,8,0],[0,0,0,4,1,9,0,0,5],[0,0,0,0,8,0,0,7,9]
+];
+let grid,selected=null;
+function init(){
+  grid=BOARD.map(r=>[...r]);
+  selected=null;render();
+}
+function render(){
+  const b=document.getElementById('board');
+  b.innerHTML='';
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+    const d=document.createElement('div');
+    d.className='cell'+(grid[r][c]!==0?' given':'');
+    if(c===2||c===5)d.classList.add('br');
+    if(r===2||r===5)d.classList.add('bb');
+    if(selected&&selected.r===r&&selected.c===c)d.classList.add('selected');
+    if(selected&&grid[r][c]!==0&&grid[r][c]===grid[selected.r][selected.c]&&!(selected.r===r&&selected.c===c))d.classList.add('same');
+    if(BOARD[r][c]===0&&grid[r][c]!==0&&!isValid(r,c,grid[r][c]))d.classList.add('wrong');
+    d.textContent=grid[r][c]||'';
+    d.addEventListener('click',()=>{
+      if(BOARD[r][c]===0){selected={r,c};render();}
+    });
+    b.appendChild(d);
+  }
+  // 数字键
+  const np=document.getElementById('numpad');
+  np.innerHTML='';
+  for(let n=1;n<=9;n++){
+    const k=document.createElement('div');
+    k.className='nkey';k.textContent=n;
+    k.addEventListener('click',()=>{
+      if(!selected)return;
+      if(BOARD[selected.r][selected.c]===0){
+        grid[selected.r][selected.c]=n;render();
+        if(checkWin())setTimeout(()=>alert('🎉 数独完成!'),200);
+      }
+    });
+    np.appendChild(k);
+  }
+}
+function isValid(r,c,v){
+  for(let i=0;i<9;i++){
+    if(i!==c&&grid[r][i]===v)return false;
+    if(i!==r&&grid[i][c]===v)return false;
+  }
+  const br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;
+  for(let i=br;i<br+3;i++)for(let j=bc;j<bc+3;j++){
+    if((i!==r||j!==c)&&grid[i][j]===v)return false;
+  }
+  return true;
+}
+function checkWin(){
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(grid[r][c]===0)return false;
+  return true;
+}
+document.getElementById('reset').addEventListener('click',init);
+init();
 </script>
 </body>
 </html>
