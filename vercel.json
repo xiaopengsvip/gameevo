@@ -3,7 +3,7 @@
   "name": "gamehub",
   "version": 2,
   "framework": null,
-  "cleanUrls": true,
+  "cleanUrls": false,
   "trailingSlash": false,
   "headers": [
     {
